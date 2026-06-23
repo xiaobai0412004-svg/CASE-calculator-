@@ -1,0 +1,547 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>CASE Score Calculator</title>
+<style>
+  :root {
+    --primary: #0c447c;
+    --primary-light: #e6f1fb;
+    --teal: #085041;
+    --teal-light: #e1f5ee;
+    --amber: #633806;
+    --amber-light: #faeeda;
+    --red: #791f1f;
+    --red-light: #fcebeb;
+    --border: #d8d8d8;
+    --text-secondary: #5f5e5a;
+    --bg-secondary: #f5f4f1;
+  }
+  * { box-sizing: border-box; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    max-width: 760px;
+    margin: 0 auto;
+    padding: 24px 16px 60px;
+    color: #1a1a1a;
+    background: #ffffff;
+    line-height: 1.5;
+  }
+  h1 { font-size: 22px; font-weight: 600; margin: 0 0 4px; }
+  .subtitle { font-size: 14px; color: var(--text-secondary); margin: 0 0 24px; }
+  .section-title { font-size: 15px; font-weight: 600; margin: 28px 0 12px; }
+  .patient-card {
+    background: var(--bg-secondary);
+    border-radius: 12px;
+    padding: 16px;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+    margin-bottom: 8px;
+  }
+  .field label {
+    display: block;
+    font-size: 13px;
+    color: var(--text-secondary);
+    margin-bottom: 4px;
+  }
+  .field input {
+    width: 100%;
+    padding: 8px 10px;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    font-size: 14px;
+  }
+  .field input:focus { outline: 2px solid var(--primary); outline-offset: -1px; }
+  .item-block { margin-bottom: 18px; }
+  .item-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    margin-bottom: 6px;
+  }
+  .item-name { font-size: 14px; font-weight: 600; }
+  .item-score { font-size: 13px; color: var(--text-secondary); }
+  select {
+    width: 100%;
+    padding: 9px 10px;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    font-size: 14px;
+    background: #fff;
+  }
+  select:focus { outline: 2px solid var(--primary); outline-offset: -1px; }
+  .summary-card {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    padding: 16px 18px;
+    background: var(--bg-secondary);
+    border-radius: 12px;
+    margin: 20px 0 28px;
+    flex-wrap: wrap;
+  }
+  .summary-stat p:first-child {
+    font-size: 13px;
+    color: var(--text-secondary);
+    margin: 0 0 4px;
+  }
+  .summary-stat .value {
+    font-size: 30px;
+    font-weight: 700;
+    margin: 0;
+  }
+  .value .max { font-size: 15px; color: var(--text-secondary); font-weight: 400; }
+  .badge {
+    display: inline-block;
+    padding: 5px 14px;
+    border-radius: 8px;
+    font-size: 14px;
+    font-weight: 600;
+  }
+  .badge-excellent { background: var(--teal-light); color: var(--teal); }
+  .badge-moderate { background: var(--amber-light); color: var(--amber); }
+  .badge-poor { background: var(--red-light); color: var(--red); }
+  .actions {
+    display: flex;
+    gap: 10px;
+    margin-top: 24px;
+    flex-wrap: wrap;
+  }
+  button {
+    font-size: 14px;
+    font-weight: 600;
+    padding: 10px 18px;
+    border-radius: 8px;
+    border: 1px solid var(--border);
+    background: #fff;
+    cursor: pointer;
+  }
+  button:hover { background: var(--bg-secondary); }
+  button.primary {
+    background: var(--primary);
+    color: #fff;
+    border-color: var(--primary);
+  }
+  button.primary:hover { background: #093664; }
+  .log-section { margin-top: 36px; }
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 13px;
+    margin-top: 12px;
+  }
+  th, td {
+    text-align: left;
+    padding: 8px 10px;
+    border-bottom: 1px solid var(--border);
+  }
+  th { color: var(--text-secondary); font-weight: 600; background: var(--bg-secondary); }
+  .empty-log { color: var(--text-secondary); font-size: 13px; margin-top: 12px; }
+  .footnote {
+    font-size: 12px;
+    color: var(--text-secondary);
+    border-top: 1px solid var(--border);
+    padding-top: 14px;
+    margin-top: 36px;
+  }
+  .del-btn {
+    background: none;
+    border: none;
+    color: var(--red);
+    font-size: 13px;
+    cursor: pointer;
+    padding: 2px 6px;
+  }
+  .sync-status {
+    font-size: 13px;
+    margin: 10px 0 0;
+    min-height: 18px;
+  }
+  .sync-ok { color: var(--teal); }
+  .sync-err { color: var(--red); }
+  .sync-pending { color: var(--text-secondary); }
+  .setup-note {
+    font-size: 13px;
+    background: var(--amber-light);
+    color: var(--amber);
+    padding: 10px 14px;
+    border-radius: 8px;
+    margin: 0 0 20px;
+  }
+  @media (max-width: 480px) {
+    .patient-card { grid-template-columns: 1fr; }
+  }
+</style>
+</head>
+<body>
+
+<h1>CASE score calculator</h1>
+<p class="subtitle">Clinical Assessment Scale in Autoimmune Encephalitis &middot; Lim et al. 2019, validated by Zhang et al. 2021</p>
+<p class="setup-note" id="setupNote"></p>
+
+<div class="patient-card">
+  <div class="field">
+    <label for="patientName">Patient name</label>
+    <input type="text" id="patientName" placeholder="e.g. Ahmad bin Ali">
+  </div>
+  <div class="field">
+    <label for="wchNumber">WCH registration number</label>
+    <input type="text" id="wchNumber" placeholder="e.g. WCH-2026-00123">
+  </div>
+  <div class="field">
+    <label for="assessDate">Assessment date</label>
+    <input type="date" id="assessDate">
+  </div>
+  <div class="field">
+    <label for="assessor">Assessor (optional)</label>
+    <input type="text" id="assessor" placeholder="e.g. initials">
+  </div>
+</div>
+
+<div id="itemsContainer"></div>
+
+<div class="summary-card">
+  <div class="summary-stat">
+    <p>Total CASE score</p>
+    <p class="value"><span id="totalScore">0</span><span class="max"> / 27</span></p>
+  </div>
+  <div class="summary-stat" style="margin-left:auto;">
+    <p>Outcome category</p>
+    <span class="badge" id="categoryBadge">Excellent</span>
+  </div>
+</div>
+
+<div class="actions">
+  <button class="primary" id="saveBtn">Save entry to log</button>
+  <button id="exportBtn">Export log as CSV</button>
+  <button id="resetBtn">Reset form</button>
+</div>
+<p id="syncStatus" class="sync-status"></p>
+
+<div class="log-section">
+  <p class="section-title">Saved entries (this device)</p>
+  <div id="logContainer"></div>
+</div>
+
+<p class="footnote">
+  Outcome bands: excellent 0&ndash;4, moderate 5&ndash;9, poor 10&ndash;27 (Lee et al. 2021).
+  The CASE score copyright is owned by Seoul National University Hospital (enquiries: ip@snuh.org / staelee@snu.ac.kr).
+  This tool is provided for clinical reference and documentation support only.
+  Entries are stored locally in this browser and also synced to your configured Google Sheet.
+  Use CSV export at any time as a backup or to consolidate records manually.
+</p>
+
+<script>
+// ---------------------------------------------------------------------
+// Google Apps Script Web app URL (ends in /exec). Configured below.
+// ---------------------------------------------------------------------
+const CASE_SHEET_ENDPOINT = "https://script.google.com/macros/s/AKfycbywsuptHCuBtRYI2QE0AGB0gYQ8coOq30PTmcjGjEONiHSUABjc6VsTijN0hn9JxQippg/exec";
+
+const ITEMS = [
+  { key: "seizure", name: "Seizure", options: [
+    "None", "Controlled seizures", "Intractable seizures", "Status epilepticus"
+  ]},
+  { key: "memory", name: "Memory dysfunction", options: [
+    "None", "Mild (does not affect daily activities)", "Moderate (interferes with daily activities)", "Severe (no recent memory or unable to communicate)"
+  ]},
+  { key: "psych", name: "Psychiatric symptoms", options: [
+    "None", "Mild (no medical intervention needed)", "Moderate (needs medical intervention)", "Severe (needs continuous care/admission) or unable to check"
+  ]},
+  { key: "consciousness", name: "Consciousness", options: [
+    "Alert (opens eyes spontaneously)", "Drowsy (opens eyes to voice)", "Stupor (opens eyes to pain)", "Comatose (does not open eyes)"
+  ]},
+  { key: "language", name: "Language problem", options: [
+    "None", "Mild (slow but able to express sentences)", "Moderate (unable to express full sentences)", "Severe (unable to communicate)"
+  ]},
+  { key: "dyskinesia", name: "Dyskinesia / dystonia", options: [
+    "None", "Mild (does not affect daily activities)", "Moderate (interferes with daily activities)", "Severe, causing secondary medical problems"
+  ]},
+  { key: "gait", name: "Gait instability and ataxia", options: [
+    "Normal", "Mild, able to walk unassisted", "Moderate, assisted walking", "Severe, unable to walk"
+  ]},
+  { key: "brainstem", name: "Brainstem dysfunction", options: [
+    "None", "Gaze paresis", "Tube feeding", "Ventilator care due to central hypoventilation"
+  ]},
+  { key: "weakness", name: "Muscle weakness (mean motor power, all limbs)", options: [
+    "Normal (Grade V)", "Mild (Grade IV)", "Moderate (Grade III)", "Severe (\u2264 Grade II)"
+  ]}
+];
+
+const state = {};
+ITEMS.forEach(it => state[it.key] = 0);
+
+const STORAGE_KEY = "case_score_log_v1";
+
+function getCategory(total) {
+  if (total <= 4) return { label: "Excellent", cls: "badge-excellent" };
+  if (total <= 9) return { label: "Moderate", cls: "badge-moderate" };
+  return { label: "Poor", cls: "badge-poor" };
+}
+
+function renderItems() {
+  const container = document.getElementById("itemsContainer");
+  container.innerHTML = "";
+  ITEMS.forEach(it => {
+    const block = document.createElement("div");
+    block.className = "item-block";
+
+    const header = document.createElement("div");
+    header.className = "item-header";
+    const nameEl = document.createElement("span");
+    nameEl.className = "item-name";
+    nameEl.textContent = it.name;
+    const scoreEl = document.createElement("span");
+    scoreEl.className = "item-score";
+    scoreEl.id = it.key + "-score";
+    scoreEl.textContent = "Score: " + state[it.key];
+    header.appendChild(nameEl);
+    header.appendChild(scoreEl);
+
+    const select = document.createElement("select");
+    select.dataset.key = it.key;
+    it.options.forEach((opt, i) => {
+      const option = document.createElement("option");
+      option.value = i;
+      option.textContent = i + " \u2014 " + opt;
+      if (i === state[it.key]) option.selected = true;
+      select.appendChild(option);
+    });
+    select.addEventListener("change", (e) => {
+      state[it.key] = parseInt(e.target.value, 10);
+      updateSummary();
+    });
+
+    block.appendChild(header);
+    block.appendChild(select);
+    container.appendChild(block);
+  });
+}
+
+function updateSummary() {
+  let total = 0;
+  ITEMS.forEach(it => {
+    total += state[it.key];
+    document.getElementById(it.key + "-score").textContent = "Score: " + state[it.key];
+  });
+  document.getElementById("totalScore").textContent = total;
+  const cat = getCategory(total);
+  const badge = document.getElementById("categoryBadge");
+  badge.textContent = cat.label;
+  badge.className = "badge " + cat.cls;
+  return total;
+}
+
+function getLog() {
+  try {
+    return JSON.parse(localStorage.getItem(STORAGE_KEY)) || [];
+  } catch (e) {
+    return [];
+  }
+}
+
+function setLog(log) {
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(log));
+}
+
+function escapeHtml(str) {
+  return (str || "").toString()
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;");
+}
+
+function csvEscape(str) {
+  str = (str === undefined || str === null) ? "" : String(str);
+  if (/[",\n]/.test(str)) {
+    return '"' + str.replace(/"/g, '""') + '"';
+  }
+  return str;
+}
+
+function renderLog() {
+  const log = getLog();
+  const container = document.getElementById("logContainer");
+  if (log.length === 0) {
+    container.innerHTML = '<p class="empty-log">No entries saved yet. Fill in the form above and click "Save entry to log".</p>';
+    return;
+  }
+  let html = '<table><thead><tr>' +
+    '<th>Date</th><th>Patient</th><th>WCH no.</th><th>Total</th><th>Category</th><th>Assessor</th><th>Sync</th><th></th>' +
+    '</tr></thead><tbody>';
+  log.forEach((entry, idx) => {
+    const syncLabel = !CASE_SHEET_ENDPOINT
+      ? "\u2014"
+      : entry.synced
+        ? '<span class="sync-ok">Synced</span>'
+        : '<button class="del-btn retry-btn" data-idx="' + idx + '" style="color: var(--primary);">Retry sync</button>';
+    html += '<tr>' +
+      '<td>' + escapeHtml(entry.date) + '</td>' +
+      '<td>' + escapeHtml(entry.name) + '</td>' +
+      '<td>' + escapeHtml(entry.wch) + '</td>' +
+      '<td>' + entry.total + ' / 27</td>' +
+      '<td>' + escapeHtml(entry.category) + '</td>' +
+      '<td>' + escapeHtml(entry.assessor) + '</td>' +
+      '<td>' + syncLabel + '</td>' +
+      '<td><button class="del-btn" data-idx="' + idx + '">Delete</button></td>' +
+      '</tr>';
+  });
+  html += '</tbody></table>';
+  container.innerHTML = html;
+
+  container.querySelectorAll(".del-btn:not(.retry-btn)").forEach(btn => {
+    btn.addEventListener("click", (e) => {
+      const idx = parseInt(e.target.dataset.idx, 10);
+      const log = getLog();
+      log.splice(idx, 1);
+      setLog(log);
+      renderLog();
+    });
+  });
+
+  container.querySelectorAll(".retry-btn").forEach(btn => {
+    btn.addEventListener("click", (e) => {
+      const idx = parseInt(e.target.dataset.idx, 10);
+      const log = getLog();
+      const entry = log[idx];
+      setSyncStatus("Retrying sync\u2026", "sync-pending");
+      sendToSheet(entry)
+        .then(() => {
+          const freshLog = getLog();
+          freshLog[idx].synced = true;
+          setLog(freshLog);
+          renderLog();
+          setSyncStatus("Synced to Google Sheet.", "sync-ok");
+        })
+        .catch(err => {
+          setSyncStatus("Retry failed (" + err.message + ").", "sync-err");
+        });
+    });
+  });
+}
+
+function setSyncStatus(message, cls) {
+  const el = document.getElementById("syncStatus");
+  el.textContent = message;
+  el.className = "sync-status " + (cls || "");
+}
+
+function sendToSheet(entry) {
+  if (!CASE_SHEET_ENDPOINT) {
+    return Promise.resolve({ skipped: true });
+  }
+  return fetch(CASE_SHEET_ENDPOINT, {
+    method: "POST",
+    headers: { "Content-Type": "text/plain;charset=utf-8" },
+    body: JSON.stringify(entry)
+  })
+    .then(res => res.json())
+    .then(json => {
+      if (json.status !== "ok") throw new Error(json.message || "Unknown error");
+      return json;
+    });
+}
+
+document.getElementById("saveBtn").addEventListener("click", () => {
+  const total = updateSummary();
+  const cat = getCategory(total);
+  const name = document.getElementById("patientName").value.trim();
+  const wch = document.getElementById("wchNumber").value.trim();
+  const date = document.getElementById("assessDate").value || new Date().toISOString().slice(0, 10);
+  const assessor = document.getElementById("assessor").value.trim();
+
+  if (!name && !wch) {
+    alert("Please enter at least a patient name or WCH registration number before saving.");
+    return;
+  }
+
+  const entry = {
+    date: date,
+    name: name,
+    wch: wch,
+    assessor: assessor,
+    total: total,
+    category: cat.label,
+    synced: false
+  };
+  ITEMS.forEach(it => { entry[it.key] = state[it.key]; });
+
+  const log = getLog();
+  log.unshift(entry);
+  setLog(log);
+  renderLog();
+
+  if (!CASE_SHEET_ENDPOINT) {
+    setSyncStatus("Saved locally. No Google Sheet endpoint configured yet \u2014 use CSV export to consolidate records.", "sync-pending");
+    return;
+  }
+
+  setSyncStatus("Saving to Google Sheet\u2026", "sync-pending");
+  sendToSheet(entry)
+    .then(() => {
+      const freshLog = getLog();
+      freshLog[0].synced = true;
+      setLog(freshLog);
+      renderLog();
+      setSyncStatus("Saved and synced to Google Sheet.", "sync-ok");
+    })
+    .catch(err => {
+      setSyncStatus("Saved locally, but sync to Google Sheet failed (" + err.message + "). Use \u201cRetry sync\u201d in the log below.", "sync-err");
+    });
+});
+
+document.getElementById("exportBtn").addEventListener("click", () => {
+  const log = getLog();
+  if (log.length === 0) {
+    alert("No saved entries to export yet.");
+    return;
+  }
+  const headers = ["Date", "Patient name", "WCH registration number", "Assessor",
+    ...ITEMS.map(it => it.name), "Total CASE score", "Outcome category"];
+  const rows = [headers.map(csvEscape).join(",")];
+  log.forEach(entry => {
+    const row = [
+      entry.date, entry.name, entry.wch, entry.assessor,
+      ...ITEMS.map(it => entry[it.key]),
+      entry.total, entry.category
+    ];
+    rows.push(row.map(csvEscape).join(","));
+  });
+  const csvContent = rows.join("\n");
+  const blob = new Blob([csvContent], { type: "text/csv;charset=utf-8;" });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = "case_score_log_" + new Date().toISOString().slice(0, 10) + ".csv";
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+  URL.revokeObjectURL(url);
+});
+
+document.getElementById("resetBtn").addEventListener("click", () => {
+  ITEMS.forEach(it => state[it.key] = 0);
+  document.getElementById("patientName").value = "";
+  document.getElementById("wchNumber").value = "";
+  document.getElementById("assessor").value = "";
+  document.getElementById("assessDate").value = "";
+  renderItems();
+  updateSummary();
+});
+
+renderItems();
+updateSummary();
+renderLog();
+
+const setupNoteEl = document.getElementById("setupNote");
+if (!CASE_SHEET_ENDPOINT) {
+  setupNoteEl.textContent = "Google Sheet sync is not yet configured.";
+} else {
+  setupNoteEl.style.display = "none";
+}
+</script>
+
+</body>
+</html>
